@@ -84,7 +84,14 @@
     .featured-details { background: #fff; color: var(--text-dark); padding: 0.8rem 1rem; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
 
     .events-section { padding: 3rem 8%; }
-    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+    .filter-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .filter-controls select {
+      padding: 8px 14px; border: 1px solid #ddd; border-radius: 20px;
+      background: #fff; color: var(--text-dark); font-size: 0.9rem; cursor: pointer; outline: none;
+    }
+    .filter-controls select:focus { border-color: var(--primary); }
+
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
     .card { border-radius: var(--border-radius); overflow: hidden; background: #fff; border: 1px solid #eee; transition: transform 0.2s; }
     .card:hover { transform: translateY(-4px); }
@@ -140,10 +147,10 @@
       <div class="dropdown">
         <span class="drop-btn">Kategoriler ▾</span>
         <div class="dropdown-content">
-          <a href="#">💻 Teknoloji & Kodlama</a>
-          <a href="#">🎨 Kültür & Sanat</a>
-          <a href="#">⚽ Spor Turnuvaları</a>
-          <a href="#">🛠️ Pratik Atölyeler</a>
+          <a href="#events-section" onclick="selectCategoryFilter('Teknoloji')">💻 Teknoloji & Kodlama</a>
+          <a href="#events-section" onclick="selectCategoryFilter('Kültür & Sanat')">🎨 Kültür & Sanat</a>
+          <a href="#events-section" onclick="selectCategoryFilter('Spor')">⚽ Spor Turnuvaları</a>
+          <a href="#events-section" onclick="selectCategoryFilter('Tümü')">📋 Tüm Kategoriler</a>
         </div>
       </div>
 
@@ -184,8 +191,8 @@
       <p>Yazılım hackathonlarından kültür gecelerine kadar kampüste ne olduğunu saniyeler içinde öğren.</p>
       
       <div class="search-bar">
-        <input type="text" id="search-input" placeholder="Etkinlik, kulüp veya atölye ara..." onkeyup="searchEvents()">
-        <button onclick="searchEvents()">Ara</button>
+        <input type="text" id="search-input" placeholder="Etkinlik, kulüp veya atölye ara..." onkeyup="applyFiltersAndSort()">
+        <button onclick="applyFiltersAndSort()">Ara</button>
       </div>
 
       <!-- GERÇEK VE DİNAMİK İSTATİSTİKLER -->
@@ -213,11 +220,26 @@
   <section class="events-section" id="events-section">
     <div class="section-header">
       <h2>Yaklaşan Etkinlikler</h2>
+      <div class="filter-controls">
+        <select id="category-filter" onchange="applyFiltersAndSort()">
+          <option value="Tümü">Kategori: Tümü</option>
+          <option value="Teknoloji">Teknoloji</option>
+          <option value="Kültür & Sanat">Kültür & Sanat</option>
+          <option value="Spor">Spor</option>
+        </select>
+
+        <select id="sort-select" onchange="applyFiltersAndSort()">
+          <option value="default">Sırala: Varsayılan</option>
+          <option value="title-asc">Ada Göre (A → Z)</option>
+          <option value="title-desc">Ada Göre (Z → A)</option>
+        </select>
+      </div>
     </div>
+
     <div class="grid" id="events-grid">
       <div id="not-found">Proje (Etkinlik) bulunamadı.</div>
       
-      <div class="card" data-title="Hackathon: Geleceği İnşa Et">
+      <div class="card" data-title="Hackathon: Geleceği İnşa Et" data-category="Teknoloji">
         <div class="card-banner">Teknoloji</div>
         <div class="card-body">
           <h3>Hackathon: Geleceği İnşa Et</h3>
@@ -226,7 +248,7 @@
         </div>
       </div>
 
-      <div class="card" data-title="Tiyatro Kulübü Bahar Oyunu">
+      <div class="card" data-title="Tiyatro Kulübü Bahar Oyunu" data-category="Kültür & Sanat">
         <div class="card-banner culture">Kültür & Sanat</div>
         <div class="card-body">
           <h3>Tiyatro Kulübü Bahar Oyunu</h3>
@@ -235,7 +257,7 @@
         </div>
       </div>
 
-      <div class="card" data-title="Fakülteler Arası Futbol Turnuvası">
+      <div class="card" data-title="Fakülteler Arası Futbol Turnuvası" data-category="Spor">
         <div class="card-banner sports">Spor</div>
         <div class="card-body">
           <h3>Fakülteler Arası Futbol Turnuvası</h3>
@@ -279,9 +301,9 @@
   <!-- JavaScript ile Dinamik Sayaçlar ve Yönetim -->
   <script>
     let favCount = 0;
-    let registrationCount = 0; // Toplam kayıt sayısı
-    let totalEventsCount = 3;  // Başlangıçtaki etkinlik sayısı
-    let totalClubsCount = 3;   // Başlangıçtaki kulüp sayısı
+    let registrationCount = 0;
+    let totalEventsCount = 3;
+    let totalClubsCount = 3;
     let isLoggedIn = false;
     let favorites = [];
     let myCreatedEvents = [];
@@ -313,14 +335,41 @@
       alert('Oturum kapatıldı.');
     }
 
-    function searchEvents() {
-      const query = document.getElementById('search-input').value.toLowerCase();
-      const cards = document.querySelectorAll('.card');
-      let foundCount = 0;
+    function selectCategoryFilter(category) {
+      document.getElementById('category-filter').value = category;
+      applyFiltersAndSort();
+    }
 
+    function applyFiltersAndSort() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const selectedCategory = document.getElementById('category-filter').value;
+      const sortValue = document.getElementById('sort-select').value;
+
+      const grid = document.getElementById('events-grid');
+      const notFound = document.getElementById('not-found');
+      const cards = Array.from(grid.querySelectorAll('.card'));
+
+      if (sortValue !== 'default') {
+        cards.sort((a, b) => {
+          const titleA = (a.getAttribute('data-title') || '').toLocaleLowerCase('tr');
+          const titleB = (b.getAttribute('data-title') || '').toLocaleLowerCase('tr');
+          if (sortValue === 'title-asc') return titleA.localeCompare(titleB, 'tr');
+          if (sortValue === 'title-desc') return titleB.localeCompare(titleA, 'tr');
+          return 0;
+        });
+        cards.forEach(card => grid.appendChild(card));
+      }
+
+      let foundCount = 0;
       cards.forEach(card => {
-        const title = card.getAttribute('data-title').toLowerCase();
-        if (title.includes(query)) {
+        const title = (card.getAttribute('data-title') || '').toLowerCase();
+        const desc = (card.querySelector('p')?.innerText || '').toLowerCase();
+        const category = card.getAttribute('data-category') || '';
+
+        const matchesSearch = title.includes(query) || desc.includes(query) || category.toLowerCase().includes(query);
+        const matchesCategory = (selectedCategory === 'Tümü') || (category === selectedCategory);
+
+        if (matchesSearch && matchesCategory) {
           card.style.display = "block";
           foundCount++;
         } else {
@@ -328,12 +377,11 @@
         }
       });
 
-      const notFound = document.getElementById('not-found');
-      if (foundCount === 0) {
-        notFound.style.display = "block";
-      } else {
-        notFound.style.display = "none";
-      }
+      notFound.style.display = foundCount === 0 ? "block" : "none";
+    }
+
+    function searchEvents() {
+      applyFiltersAndSort();
     }
 
     function toggleFav(btn, title) {
@@ -347,82 +395,8 @@
         btn.classList.add('added');
         btn.innerText = '✓ Listede';
         favCount++;
-        registrationCount++; // Kayıt olunca kayıt sayısı artar
+        registrationCount++;
         favorites.push(title);
       } else {
         btn.classList.remove('added');
-        btn.innerText = '+ Katılmak İstediklerime Ekle';
-        favCount--;
-        registrationCount--; // Listeden çıkarınca kayıt sayısı düşer
-        favorites = favorites.filter(item => item !== title);
       }
-      document.getElementById('fav-count').innerText = favCount;
-      updateFavDropdown();
-      updateStats();
-    }
-
-    function updateFavDropdown() {
-      const list = document.getElementById('fav-dropdown-list');
-      if (favorites.length === 0) {
-        list.innerHTML = `<p style="color: #888;">Henüz eklenen etkinlik yok.</p>`;
-      } else {
-        list.innerHTML = favorites.map(item => `<p>📌 ${item}</p>`).join('');
-      }
-    }
-
-    function createNewEvent() {
-      const title = document.getElementById('event-title').value;
-      const category = document.getElementById('event-category').value;
-      const desc = document.getElementById('event-desc').value;
-
-      if (!title || !desc) {
-        alert('Lütfen tüm alanları doldurun!');
-        return;
-      }
-
-      let bannerClass = "";
-      if (category === "Kültür & Sanat") bannerClass = "culture";
-      else if (category === "Spor") bannerClass = "sports";
-
-      const grid = document.getElementById('events-grid');
-      const newCard = document.createElement('div');
-      newCard.className = 'card';
-      newCard.setAttribute('data-title', title);
-      newCard.innerHTML = `
-        <div class="card-banner ${bannerClass}">${category}</div>
-        <div class="card-body">
-          <h3>${title}</h3>
-          <p style="font-size: 0.85rem; color: #666; margin: 5px 0;">${desc}</p>
-          <button class="btn-fav" onclick="toggleFav(this, '${title}')">+ Katılmak İstediklerime Ekle</button>
-        </div>
-      `;
-
-      grid.prepend(newCard);
-      myCreatedEvents.push(title);
-      
-      // YENİ ETKİNLİK EKLENDİĞİNDE SAYACINI ARTIR
-      totalEventsCount++;
-      totalClubsCount++; // Her yeni etkinlik yeni bir kulüp faaliyeti olarak sayılır
-      updateStats();
-      updateCreatedDropdown();
-
-      document.getElementById('event-title').value = '';
-      document.getElementById('event-desc').value = '';
-      closeEventModal();
-      alert('Etkinliğiniz başarıyla yayınlandı ve istatistiklere eklendi!');
-    }
-
-    function updateCreatedDropdown() {
-      const list = document.getElementById('created-dropdown-list');
-      if (myCreatedEvents.length === 0) {
-        list.innerHTML = `<p style="color: #888;">Henüz oluşturulan etkinlik yok.</p>`;
-      } else {
-        list.innerHTML = myCreatedEvents.map(item => `<p>✨ ${item}</p>`).join('');
-      }
-    }
-
-    // Sayfa ilk açıldığında istatistikleri yükle
-    updateStats();
-  </script>
-</body>
-</html>
