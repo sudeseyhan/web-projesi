@@ -1,3 +1,8 @@
+
+## Haftalık AI Log — Arama, Filtreleme ve Sıralama (11 Aralık 2026)
+- **İstenen:** `KampüsEtkinlik` (`html.html`) sayfasında etkinlik aramasının kategori filtreleme ve A-Z / Z-A sıralama seçenekleriyle birlikte çalışması ve GitHub iş akışının (issue, branch, commit/push) tamamlanması.
+- **Alınan Yanıt:** Mevcut arama, kategori ve kart yapısını koruyan `applyFiltersAndSort()` fonksiyonu, kategori/sıralama seçicileri ve branch/issue adımları sağlandı.
+- **Kullanım Oranı:** Önerilen filtreleme ve sıralama mantığı kendi sayfa yapısına ve etkinlik kartlarına uyarlanarak büyük ölçüde (%85–90) kullanıldı.
 bu dosyaya web projesi dersi boyumca hafta hafta yapay zekaya yazdığımız promtları ve bize verdiği cevapları ve bu cevaplardan nasıl faydalandığımızı not edeceğiz.
 16 ekim görevi
 ai a sorduğum soru:
@@ -81,3 +86,4 @@ Arama ve Filtreleme: Kullanıcı arama çubuğuna bir şeyler yazdığında veya
 Katılmak İstediklerim Listesi: Kullanıcı bir etkinliğe "Katıl" dediğinde, bu veriyi tarayıcının hafızasında (localStorage) ya da giriş yapmışsa veritabanında saklayın.
 
 https://share.gemini.google/oXGh44YI72CN
+
