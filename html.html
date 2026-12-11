@@ -23,11 +23,11 @@
     }
     .logo { font-size: 1.4rem; font-weight: bold; color: var(--primary); text-decoration: none; }
     nav { display: flex; align-items: center; gap: 25px; }
-    
+
     .dropdown { position: relative; display: inline-block; }
     .drop-btn { text-decoration: none; color: var(--text-dark); font-weight: 500; cursor: pointer; padding: 10px 0; display: inline-block; }
     .drop-btn:hover { color: var(--primary); }
-    
+
     .dropdown-content {
       display: none; position: absolute; background-color: #fff; min-width: 220px;
       box-shadow: 0 8px 16px rgba(0,0,0,0.1); border-radius: 10px; padding: 10px; z-index: 1; top: 100%; left: 0;
@@ -168,7 +168,7 @@
         </div>
       </div>
     </nav>
-    
+
     <div class="auth-section">
       <div id="logged-out-nav" style="display: flex; gap: 10px;">
         <button class="btn-outline" onclick="openAuthModal()">Giriş Yap</button>
@@ -189,7 +189,7 @@
       <span class="hero-tag">📍 Kampüsün Tek Bir Yerde</span>
       <h1>Kampüs etkinliklerini keşfet ve katıl.</h1>
       <p>Yazılım hackathonlarından kültür gecelerine kadar kampüste ne olduğunu saniyeler içinde öğren.</p>
-      
+
       <div class="search-bar">
         <input type="text" id="search-input" placeholder="Etkinlik, kulüp veya atölye ara..." onkeyup="applyFiltersAndSort()">
         <button onclick="applyFiltersAndSort()">Ara</button>
@@ -238,7 +238,7 @@
 
     <div class="grid" id="events-grid">
       <div id="not-found">Proje (Etkinlik) bulunamadı.</div>
-      
+
       <div class="card" data-title="Hackathon: Geleceği İnşa Et" data-category="Teknoloji">
         <div class="card-banner">Teknoloji</div>
         <div class="card-body">
@@ -399,4 +399,77 @@
         favorites.push(title);
       } else {
         btn.classList.remove('added');
+        btn.innerText = '+ Katılmak İstediklerime Ekle';
+        favCount--;
+        registrationCount--;
+        favorites = favorites.filter(item => item !== title);
       }
+      document.getElementById('fav-count').innerText = favCount;
+      updateFavDropdown();
+      updateStats();
+    }
+
+    function updateFavDropdown() {
+      const list = document.getElementById('fav-dropdown-list');
+      if (favorites.length === 0) {
+        list.innerHTML = `<p style="color: #888;">Henüz eklenen etkinlik yok.</p>`;
+      } else {
+        list.innerHTML = favorites.map(item => `<p>📌 ${item}</p>`).join('');
+      }
+    }
+
+    function createNewEvent() {
+      const title = document.getElementById('event-title').value;
+      const category = document.getElementById('event-category').value;
+      const desc = document.getElementById('event-desc').value;
+
+      if (!title || !desc) {
+        alert('Lütfen tüm alanları doldurun!');
+        return;
+      }
+
+      let bannerClass = "";
+      if (category === "Kültür & Sanat") bannerClass = "culture";
+      else if (category === "Spor") bannerClass = "sports";
+
+      const grid = document.getElementById('events-grid');
+      const newCard = document.createElement('div');
+      newCard.className = 'card';
+      newCard.setAttribute('data-title', title);
+      newCard.setAttribute('data-category', category);
+      newCard.innerHTML = `
+        <div class="card-banner ${bannerClass}">${category}</div>
+        <div class="card-body">
+          <h3>${title}</h3>
+          <p style="font-size: 0.85rem; color: #666; margin: 5px 0;">${desc}</p>
+          <button class="btn-fav" onclick="toggleFav(this, '${title}')">+ Katılmak İstediklerime Ekle</button>
+        </div>
+      `;
+
+      grid.prepend(newCard);
+      myCreatedEvents.push(title);
+
+      totalEventsCount++;
+      totalClubsCount++;
+      updateStats();
+      updateCreatedDropdown();
+
+      document.getElementById('event-title').value = '';
+      document.getElementById('event-desc').value = '';
+      closeEventModal();
+      alert('Etkinliğiniz başarıyla yayınlandı ve istatistiklere eklendi!');
+    }
+
+    function updateCreatedDropdown() {
+      const list = document.getElementById('created-dropdown-list');
+      if (myCreatedEvents.length === 0) {
+        list.innerHTML = `<p style="color: #888;">Henüz oluşturulan etkinlik yok.</p>`;
+      } else {
+        list.innerHTML = myCreatedEvents.map(item => `<p>✨ ${item}</p>`).join('');
+      }
+    }
+
+    updateStats();
+  </script>
+</body>
+</html> 
