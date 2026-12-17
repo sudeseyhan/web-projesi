@@ -85,5 +85,10 @@ Arama ve Filtreleme: Kullanıcı arama çubuğuna bir şeyler yazdığında veya
 
 Katılmak İstediklerim Listesi: Kullanıcı bir etkinliğe "Katıl" dediğinde, bu veriyi tarayıcının hafızasında (localStorage) ya da giriş yapmışsa veritabanında saklayın.
 
+Haftalık AI Log — Yönetim Paneli (Admin Panel) ve CRUD İşlemleri (17 Aralık 2026)
+- **AI'a sorduğum soru:** Mevcut `KampüsEtkinlik` (`html.html`) web projesine mevcut sayfa düzenini bozmadan sol menülü Dashboard, 5 alanlı ve zorunlu alan kontrollü ekleme formu, benzersiz ID'li ve aramalı listeleme tablosu, düzenleme, onaylı silme ve `localStorage` kalıcılığı özelliklerini içeren yönetim panelinin eklenmesi istendi.
+- **Verdiği cevap:** Mevcut tasarım, arama, kategori filtreleme ve sıralama özelliklerini koruyarak `localStorage` tabanlı merkezi veri yönetimi, ana site–panel senkronizasyonu ve tam CRUD (`Create`, `Read`, `Update`, `Delete`) işlevlerine sahip yönetim paneli kodu sağlandı.
+- **Bu cevabı nasıl kullandım:** `html.html` dosyasına yönetim paneli arayüzü ve `localStorage` destekli CRUD fonksiyonları entegre edilerek kayıtların kalıcı tutulması ve ana sayfadaki etkinlik kartları ile istatistiklerle senkron çalışması sağlandı; ardından GitHub branch/commit/PR akışına hazırlandı.
+
 https://share.gemini.google/oXGh44YI72CN
 
