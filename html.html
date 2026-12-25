@@ -236,7 +236,7 @@
     .admin-form-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;
     }
-    .form-actions { display: flex; gap: 10px; margin-top: 1rem; }
+    .form-actions { display: flex; gap: 10px; margin-top: 1rem; flex-wrap: wrap; }
 
     @media (max-width: 768px) {
       .admin-layout { flex-direction: column; }
@@ -446,7 +446,7 @@
         <div id="view-form" class="admin-view">
           <div class="admin-header">
             <h2 id="admin-form-title">Yeni Etkinlik Ekle</h2>
-            <button class="btn-outline" onclick="switchAdminView('list')">Listeye Dön</button>
+            <button class="btn-outline" onclick="cancelEdit()">Listeye Dön</button>
           </div>
 
           <div class="admin-card">
@@ -482,6 +482,7 @@
               <div class="form-actions">
                 <button type="submit" class="btn-primary" id="admin-submit-btn">Kaydet</button>
                 <button type="button" class="btn-outline" onclick="resetAdminForm()">Formu Temizle</button>
+                <button type="button" class="btn-outline" id="admin-cancel-btn" style="display: none;" onclick="cancelEdit()">Düzenlemeyi İptal Et</button>
               </div>
             </form>
           </div>
@@ -523,7 +524,7 @@
     </div>
   </div>
 
-  <!-- ================= JAVASCRIPT (Arama/Filtre/Sıralama + localStorage + CRUD) ================= -->
+  <!-- ================= JAVASCRIPT (Arama/Filtre/Sıralama + localStorage + CRUD + ID Senkronizasyonu) ================= -->
   <script>
     const STORAGE_KEY_EVENTS = 'kampus_events_v1';
     const STORAGE_KEY_FAVS = 'kampus_favs_v1';
@@ -557,9 +558,25 @@
     ];
 
     let events = JSON.parse(localStorage.getItem(STORAGE_KEY_EVENTS)) || DEFAULT_EVENTS;
-    let favorites = JSON.parse(localStorage.getItem(STORAGE_KEY_FAVS)) || [];
-    let myCreatedEvents = JSON.parse(localStorage.getItem(STORAGE_KEY_CREATED)) || [];
+    let rawFavorites = JSON.parse(localStorage.getItem(STORAGE_KEY_FAVS)) || [];
+    let rawCreated = JSON.parse(localStorage.getItem(STORAGE_KEY_CREATED)) || [];
     let isLoggedIn = false;
+
+    // Eski string (title) tabanlı kayıtları güvenli şekilde ID'ye dönüştür
+    function migrateToIds(list) {
+      return list
+        .map(item => {
+          if (typeof item === 'number') {
+            return events.some(e => Number(e.id) === item) ? item : null;
+          }
+          const found = events.find(e => e.title === item);
+          return found ? Number(found.id) : null;
+        })
+        .filter((id, index, arr) => id !== null && arr.indexOf(id) === index);
+    }
+
+    let favorites = migrateToIds(rawFavorites);
+    let myCreatedEvents = migrateToIds(rawCreated);
 
     function saveToStorage() {
       localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
@@ -593,7 +610,7 @@
         if (ev.category === "Kültür & Sanat") bannerClass = "culture";
         else if (ev.category === "Spor") bannerClass = "sports";
 
-        const isFav = favorites.includes(ev.title);
+        const isFav = favorites.includes(Number(ev.id));
         const card = document.createElement('div');
         card.className = 'card';
         card.setAttribute('data-title', ev.title);
@@ -607,7 +624,7 @@
             <h3>${ev.title}</h3>
             <p style="font-size: 0.85rem; color: #666; margin: 5px 0;">${ev.desc}</p>
             <div class="card-meta">📍 ${ev.location || 'Kampüs'}</div>
-            <button class="btn-fav ${isFav ? 'added' : ''}" onclick="toggleFav('${ev.title.replace(/'/g, "\\'")}')">
+            <button class="btn-fav ${isFav ? 'added' : ''}" onclick="toggleFav(${Number(ev.id)})">
               ${isFav ? '✓ Listede' : '+ Katılmak İstediklerime Ekle'}
             </button>
           </div>
@@ -689,17 +706,18 @@
       applyFiltersAndSort();
     }
 
-    function toggleFav(title) {
+    function toggleFav(eventId) {
       if (!isLoggedIn) {
         alert('Etkinlik eklemek için önce Giriş Yapmalısınız!');
         openAuthModal();
         return;
       }
 
-      if (!favorites.includes(title)) {
-        favorites.push(title);
+      const numericId = Number(eventId);
+      if (!favorites.includes(numericId)) {
+        favorites.push(numericId);
       } else {
-        favorites = favorites.filter(item => item !== title);
+        favorites = favorites.filter(id => id !== numericId);
       }
 
       saveToStorage();
@@ -710,19 +728,27 @@
     function updateFavDropdown() {
       document.getElementById('fav-count').innerText = favorites.length;
       const list = document.getElementById('fav-dropdown-list');
-      if (favorites.length === 0) {
+      const favEvents = favorites
+        .map(id => events.find(e => Number(e.id) === Number(id)))
+        .filter(Boolean);
+
+      if (favEvents.length === 0) {
         list.innerHTML = `<p style="color: #888;">Henüz eklenen etkinlik yok.</p>`;
       } else {
-        list.innerHTML = favorites.map(item => `<p>📌 ${item}</p>`).join('');
+        list.innerHTML = favEvents.map(ev => `<p>📌 ${ev.title}</p>`).join('');
       }
     }
 
     function updateCreatedDropdown() {
       const list = document.getElementById('created-dropdown-list');
-      if (myCreatedEvents.length === 0) {
+      const createdEvents = myCreatedEvents
+        .map(id => events.find(e => Number(e.id) === Number(id)))
+        .filter(Boolean);
+
+      if (createdEvents.length === 0) {
         list.innerHTML = `<p style="color: #888;">Henüz oluşturulan etkinlik yok.</p>`;
       } else {
-        list.innerHTML = myCreatedEvents.map(item => `<p>✨ ${item}</p>`).join('');
+        list.innerHTML = createdEvents.map(ev => `<p>✨ ${ev.title}</p>`).join('');
       }
     }
 
@@ -738,8 +764,9 @@
         return;
       }
 
+      const newId = getNextId();
       const newEv = {
-        id: getNextId(),
+        id: newId,
         title,
         category,
         date,
@@ -748,7 +775,7 @@
       };
 
       events.unshift(newEv);
-      myCreatedEvents.unshift(title);
+      myCreatedEvents.unshift(newId);
       saveToStorage();
       renderPublicEvents();
       updateCreatedDropdown();
@@ -774,6 +801,8 @@
       document.getElementById('admin-panel').style.display = 'none';
       document.getElementById('main-site').style.display = 'block';
       renderPublicEvents();
+      updateFavDropdown();
+      updateCreatedDropdown();
     }
 
     function switchAdminView(viewName) {
@@ -845,6 +874,7 @@
       resetAdminForm();
       document.getElementById('admin-form-title').innerText = 'Yeni Etkinlik Ekle';
       document.getElementById('admin-submit-btn').innerText = 'Kaydet';
+      document.getElementById('admin-cancel-btn').style.display = 'none';
       switchAdminView('form');
     }
 
@@ -853,8 +883,14 @@
       document.getElementById('edit-event-id').value = '';
     }
 
+    function cancelEdit() {
+      resetAdminForm();
+      document.getElementById('admin-cancel-btn').style.display = 'none';
+      switchAdminView('list');
+    }
+
     function editAdminEvent(id) {
-      const ev = events.find(item => item.id === id);
+      const ev = events.find(item => Number(item.id) === Number(id));
       if (!ev) return;
 
       document.getElementById('edit-event-id').value = ev.id;
@@ -866,6 +902,7 @@
 
       document.getElementById('admin-form-title').innerText = `Etkinlik Düzenle (#${ev.id})`;
       document.getElementById('admin-submit-btn').innerText = 'Güncelle';
+      document.getElementById('admin-cancel-btn').style.display = 'inline-block';
       switchAdminView('form');
     }
 
@@ -885,7 +922,7 @@
       }
 
       if (editId) {
-        const idx = events.findIndex(item => item.id === Number(editId));
+        const idx = events.findIndex(item => Number(item.id) === Number(editId));
         if (idx !== -1) {
           events[idx] = { id: Number(editId), title, category, date, location, desc };
           alert('Kayıt başarıyla güncellendi!');
@@ -904,23 +941,27 @@
       }
 
       saveToStorage();
+      updateFavDropdown();
+      updateCreatedDropdown();
       renderPublicEvents();
       renderAdminDashboard();
       renderAdminTable();
       resetAdminForm();
+      document.getElementById('admin-cancel-btn').style.display = 'none';
       switchAdminView('list');
     }
 
     function deleteAdminEvent(id) {
-      const ev = events.find(item => item.id === id);
+      const numericId = Number(id);
+      const ev = events.find(item => Number(item.id) === numericId);
       if (!ev) return;
 
       const confirmed = confirm(`"${ev.title}" (#${ev.id}) adlı kaydı silmek istediğinize emin misiniz?`);
       if (!confirmed) return;
 
-      events = events.filter(item => item.id !== id);
-      favorites = favorites.filter(title => title !== ev.title);
-      myCreatedEvents = myCreatedEvents.filter(title => title !== ev.title);
+      events = events.filter(item => Number(item.id) !== numericId);
+      favorites = favorites.filter(favId => Number(favId) !== numericId);
+      myCreatedEvents = myCreatedEvents.filter(createdId => Number(createdId) !== numericId);
 
       saveToStorage();
       updateFavDropdown();
